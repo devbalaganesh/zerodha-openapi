@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport"content="width=device-width,initial-scale=1.0"/>
+  <title>KiteAI - Zerodha MCP AI Trading Assistant</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{
+      font-family:"Poppins",sans-serif;
+      background:#020617;
+      color:#e5e7eb;
+      overflow-x:hidden;
+      position:relative;
+      min-height:100vh;
+    }
+
+    /* Background particles */
+    .bg-canvas{
+      position:fixed;
+      inset:0;
+      z-index:-1;
+      overflow:hidden;
+      background:radial-gradient(circle at top,#0f172a 0,#020617 45%,#000 100%);
+    }
+    .particle{
+      position:absolute;
+      width:10px;
+      height:10px;
+      border-radius:999px;
+      background:rgba(56,189,248,0.65);
+      box-shadow:0 0 20px rgba(56,189,248,0.9);
+      animation:floatUp 18s linear infinite;
+      opacity:0.7;
+    }
+    .particle.small{width:5px;height:5px;animation-duration:22s;opacity:0.4;}
+    .particle.large{width:14px;height:14px;animation-duration:26s;}
+    @keyframes floatUp{
+      0%{transform:translateY(120vh) translateX(0);}
+      100%{transform:translateY(-20vh) translateX(40px);}
+    }
+
+    header{
+      padding:24px 20px 10px 20px;
+      display:flex;
+      justify-content:center;
+      position:relative;
+      z-index:2;
+    }
+    .header-inner{
+      width:100%;
+      max-width:1200px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+
+    /* Logo */
+    .logo{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .logo svg{
+      width:54px;
+      height:54px;
+    }
+    .logo-text-main{
+      font-size:26px;
+      font-weight:800;
+      letter-spacing:1px;
+      color:#e5e7eb;
+    }
+    .logo-text-sub{
+      font-size:12px;
+      color:#94a3b8;
+    }
+
+    .nav-actions button{
+      padding:9px 18px;
+      border-radius:999px;
+      border:1px solid #1d4ed8;
+      background:rgba(15,23,42,0.85);
+      color:#e5e7eb;
+      cursor:pointer;
+      font-size:13px;
+      font-weight:500;
+      transition:0.2s;
+    }
+    .nav-actions button:hover{
+      background:#1d4ed8;
+      color:white;
+      transform:translateY(-1px);
+    }
+
+    .section{
+      padding:40px 20px;
+      max-width:1200px;
+      margin:0 auto;
+      position:relative;
+      z-index:1;
+    }
+
+    /* Hero */
+    .hero{
+      padding-top:10px;
+      padding-bottom:10px;
+      display:grid;
+      grid-template-columns: minmax(0,3fr) minmax(0,2.5fr);
+      gap:30px;
+      align-items:center;
+    }
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr;}
+    }
+    .hero h1{
+      font-size:46px;
+      line-height:1.1;
+      color:#f9fafb;
+      margin-bottom:10px;
+    }
+    .hero-highlight{
+      background:linear-gradient(90deg,#38bdf8,#22c55e);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+    }
+    .hero p{
+      color:#cbd5e1;
+      font-size:16px;
+      margin-bottom:18px;
+    }
+    .hero-badges{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-bottom:18px;
+    }
+    .hero-badge{
+      font-size:11px;
+      padding:4px 10px;
+      border-radius:999px;
+      border:1px solid rgba(148,163,184,0.6);
+      background:rgba(15,23,42,0.8);
+      color:#e5e7eb;
+    }
+    .hero-buttons{
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    
+    .btn-primary{
+      padding:12px 22px;
+      border-radius:999px;
+      border:none;
+      background:linear-gradient(135deg,#2563eb,#38bdf8);
+      color:white;
+      cursor:pointer;
+      font-weight:600;
+      font-size:14px;
+      box-shadow:0 10px 40px rgba(37,99,235,0.4);
+      transition:0.2s;
+    }
+    .btn-primary:hover{
+      transform:translateY(-1px) scale(1.02);
+      box-shadow:0 14px 45px rgba(59,130,246,0.6);
+    }
+    .btn-ghost{
+      padding:11px 18px;
+      border-radius:999px;
+      border:1px solid #64748b;
+      background:rgba(15,23,42,0.8);
+      color:#e5e7eb;
+      cursor:pointer;
+      font-size:13px;
+      font-weight:500;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      transition:0.2s;
+    }
+    .btn-ghost:hover{
+      background:rgba(30,64,175,0.9);
+      border-color:#1d4ed8;
+    }
+    .hero-footnote{
+      font-size:11px;
+      color:#9ca3af;
+    }
+
+    /* Demo Window Styles */
+    .demo-window{
+      border-radius:18px;
+      background:rgba(15,23,42,0.98);
+      border:1px solid rgba(148,163,184,0.35);
+      box-shadow:0 18px 60px rgba(15,23,42,0.9);
+      overflow:hidden;
+    }
+    .demo-header{
+      background:linear-gradient(135deg,#1e40af,#1d4ed8);
+      padding:12px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(148,163,184,0.2);
+    }
+    .demo-header-title{
+      font-size:13px;
+      font-weight:600;
+      color:#e5e7eb;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .demo-status{
+      font-size:10px;
+      padding:3px 8px;
+      border-radius:999px;
+      background:rgba(34,197,94,0.2);
+      color:#4ade80;
+      border:1px solid rgba(34,197,94,0.3);
+    }
+    .demo-content{
+      padding:20px;
+      min-height:400px;
+      max-height:500px;
+      overflow-y:auto;
+      font-family:'Courier New', monospace;
+      font-size:13px;
+      line-height:1.6;
+    }
+    .demo-line{
+      margin-bottom:16px;
+      padding:10px 12px;
+      border-radius:8px;
+      animation:fadeIn 0.3s ease-in;
+    }
+    @keyframes fadeIn{
+      from{opacity:0;transform:translateY(10px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+    .demo-line.user{
+      background:rgba(56,189,248,0.1);
+      border-left:3px solid #38bdf8;
+      color:#38bdf8;
+    }
+    .demo-line.system{
+      background:rgba(165,180,252,0.1);
+      border-left:3px solid #a5b4fc;
+      color:#a5b4fc;
+    }
+    .demo-line.claude{
+      background:rgba(74,222,128,0.1);
+      border-left:3px solid #4ade80;
+      color:#4ade80;
+    }
+    .demo-line-label{
+      font-size:10px;
+      text-transform:uppercase;
+      letter-spacing:0.1em;
+      opacity:0.7;
+      margin-bottom:4px;
+    }
+    .demo-line-text{
+      white-space:pre-wrap;
+    }
+
+    .section-title{
+      text-align:center;
+      margin-bottom:14px;
+    }
+    .section-title h2{
+      font-size:28px;
+      color:#e5e7eb;
+    }
+    .section-title p{
+      color:#9ca3af;
+      font-size:13px;
+    }
+
+    .feature-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+      gap:16px;
+      margin-top:22px;
+    }
+    .feature-card{
+      background:rgba(15,23,42,0.95);
+      border-radius:16px;
+      padding:16px;
+      border:1px solid rgba(148,163,184,0.3);
+      text-align:left;
+      font-size:13px;
+      color:#cbd5e1;
+      transition:0.2s;
+    }
+    .feature-card:hover{
+      transform:translateY(-3px);
+      border-color:#38bdf8;
+      box-shadow:0 14px 40px rgba(8,47,73,0.9);
+    }
+    .feature-card h3{
+      font-size:15px;
+      margin-bottom:6px;
+      color:#e5e7eb;
+    }
+    .tag-pill{
+      display:inline-block;
+      margin-top:6px;
+      font-size:10px;
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid rgba(148,163,184,0.6);
+      color:#cbd5e1;
+    }
+
+    .steps-list, .faq-list{
+      text-align:left;
+      max-width:900px;
+      margin:20px auto 0;
+      font-size:13px;
+      color:#e5e7eb;
+      line-height:1.8;
+    }
+    .steps-list li, .faq-list li{margin-bottom:10px;}
+
+    .download-btn{
+      background:#4ade80;
+      padding:10px 18px;
+      border-radius:999px;
+      color:#022c22;
+      font-size:13px;
+      font-weight:600;
+      text-decoration:none;
+      display:inline-block;
+      margin:6px;
+      border:none;
+      cursor:pointer;
+      transition:0.2s;
+    }
+    .download-btn:hover{
+      transform:translateY(-1px) scale(1.03);
+      background:#22c55e;
+    }
+
+    .tools-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+      gap:14px;
+      margin-top:18px;
+    }
+    .tool-card{
+      background:rgba(15,23,42,0.98);
+      padding:12px;
+      border-radius:12px;
+      border:1px solid rgba(51,65,85,0.9);
+      text-align:left;
+      font-size:12px;
+    }
+    .tool-card h4{
+      font-size:13px;
+      margin-bottom:4px;
+      color:#e5e7eb;
+    }
+    .tool-tag{
+      font-size:10px;
+      color:#a5b4fc;
+      margin-bottom:4px;
+    }
+    /* Fake video-style install walkthrough */
+.install-video-wrapper{
+  max-width:900px;
+  margin:26px auto 0;
+}
+.install-video-frame{
+  background:rgba(15,23,42,0.98);
+  border-radius:18px;
+  border:1px solid rgba(148,163,184,0.35);
+  box-shadow:0 18px 60px rgba(15,23,42,0.9);
+  overflow:hidden;
+}
+.install-video-header{
+  padding:10px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:linear-gradient(135deg,#1e293b,#0f172a);
+  border-bottom:1px solid rgba(148,163,184,0.3);
+}
+.install-video-title{
+  font-size:13px;
+  font-weight:600;
+  color:#e5e7eb;
+}
+.install-video-indicator{
+  font-size:11px;
+  color:#22c55e;
+}
+.install-video-body{
+  display:flex;
+  gap:12px;
+  padding:14px;
+}
+.install-video-steps{
+  flex:0 0 220px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:11px;
+}
+.install-step{
+  padding:6px 8px;
+  border-radius:8px;
+  border:1px solid rgba(51,65,85,0.9);
+  background:rgba(15,23,42,0.9);
+  color:#9ca3af;
+}
+.install-step.active{
+  border-color:#38bdf8;
+  background:rgba(37,99,235,0.25);
+  color:#e5e7eb;
+  box-shadow:0 0 14px rgba(37,99,235,0.6);
+}
+.install-video-screen{
+  flex:1;
+  min-height:150px;
+  max-height:220px;
+  background:#020617;
+  border-radius:12px;
+  border:1px solid rgba(30,64,175,0.8);
+  padding:12px;
+  font-family:"Courier New",monospace;
+  font-size:12px;
+  color:#e5e7eb;
+  white-space:pre-wrap;
+  overflow-y:auto;
+}
+.install-video-progress{
+  height:4px;
+  background:#0f172a;
+  margin:0 12px 10px 12px;
+  border-radius:999px;
+  overflow:hidden;
+}
+.install-video-progress-bar{
+  height:100%;
+  width:0;
+  background:linear-gradient(90deg,#22c55e,#4ade80);
+  transition:width 0.4s ease-out;
+}
+
+@media(max-width:800px){
+  .install-video-body{
+    flex-direction:column;
+  }
+  .install-video-steps{
+    flex:1;
+  }
+}
+
+
+    footer{
+      margin-top:40px;
+      padding:20px;
+      text-align:center;
+      font-size:11px;
+      color:#6b7280;
+      border-top:1px solid rgba(31,41,55,0.9);
+      background:rgba(15,23,42,0.98);
+    }
+
+    @media(max-width:600px){
+      header h1{font-size:36px;}
+      .hero h1{font-size:32px;}
+    }
+  </style>
+</head>
+
+<body>
+<div class="bg-canvas" id="bgCanvas"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="kiteGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#1d4ed8"/>
+          </linearGradient>
+        </defs>
+        <rect x="10" y="10" width="60" height="60" rx="16" fill="#020617" stroke="#1e40af" stroke-width="2"/>
+        <polygon points="40,14 60,34 40,54 20,34" fill="url(#kiteGrad)" />
+        <line x1="40" y1="54" x2="32" y2="66" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="32" cy="66" r="2" fill="#22c55e"/>
+        <text x="25" y="48" font-size="10" fill="#e5e7eb" font-family="Poppins, sans-serif">AI</text>
+      </svg>
+      <div>
+        <div class="logo-text-main">KiteAI</div>
+        <div class="logo-text-sub">Zerodha MCP + Claude Desktop Integration</div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button onclick="openClaude()">Launch Claude Desktop</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Hero -->
+  <section class="section hero">
+    <div>
+      <h1><span class="hero-highlight">AI-Powered</span> Zerodha Trading Assistant</h1>
+      <p>
+        KiteAI connects Claude Desktop with Zerodha's MCP tools to unlock a powerful,
+        conversational interface for your live trading data—holdings, positions, LTP,
+        orders, margins and more—without storing any credentials.
+      </p>
+
+      <div class="hero-badges">
+        <div class="hero-badge">Uses Official Zerodha MCP</div>
+        <div class="hero-badge">Claude Desktop Native Integration</div>
+        <div class="hero-badge">No Order Placement in Academic Version</div>
+      </div>
+
+      <div class="hero-buttons">
+        <button class="btn-primary" onclick="openClaude()">🚀 Open KiteAI in Claude</button>
+        <button class="btn-ghost" onclick="scrollToSection('howToUse')">📘 How to Use</button>
+        <button class="btn-ghost" onclick="scrollToSection('install')">⬇ Install MCP Config</button>
+      </div>
+
+      <div class="hero-footnote">
+        * Claude Desktop must be installed. If not, download it from claude.ai first.
+      </div>
+    </div>
+
+    <div class="demo-window">
+      <div class="demo-header">
+        <div class="demo-header-title">
+          <span>🤖</span>
+          Live Demo Simulation
+        </div>
+        <div class="demo-status">● LIVE</div>
+      </div>
+      <div class="demo-content" id="demoContent">
+        <!-- Demo lines will be inserted here by JavaScript -->
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+
+<script>
+  function openClaude(){
+    window.location.href = "claude://";
+  }
+
+  function scrollToSection(id){
+    const el = document.getElementById(id);
+    if(el){ el.scrollIntoView({behavior:"smooth"}); }
+  }
+
+  // Simple particle generator
+  (function createParticles(){
+    const container = document.getElementById("bgCanvas");
+    if(!container) return;
+    const count = 40;
+    for(let i=0;i<count;i++){
+      const p = document.createElement("div");
+      p.className = "particle"+(Math.random()>0.66?" large":Math.random()>0.33?" small":"");
+      p.style.left = Math.random()*100+"vw";
+      p.style.animationDelay = (Math.random()*-20)+"s";
+      container.appendChild(p);
+    }
+  })();
+
+  // LOOPING DEMO SCRIPT
+  const demoLines = [
+    {
+      sender:"user", 
+      text:"Show my current holdings."
+    },
+    {
+      sender:"system", 
+      text:"🔄 Calling MCP tool: getHoldings"
+    },
+    {
+      sender:"system", 
+      text:`✓ MCP Response received:
+[
+  {
+    "symbol": "RELIANCE",
+    "qty": 2,
+    "avg_price": 2450.50,
+    "ltp": 2522.00,
+    "pnl": 143.00
+  },
+  {
+    "symbol": "TCS",
+    "qty": 1,
+    "avg_price": 3450.00,
+    "ltp": 3578.00,
+    "pnl": 128.00
+  },
+  {
+    "symbol": "INFY",
+    "qty": 5,
+    "avg_price": 1820.00,
+    "ltp": 1845.50,
+    "pnl": 127.50
+  }
+]`
+    },
+    {
+      sender:"claude", 
+      text:`Here is your holdings summary:
+
+📌 RELIANCE
+• Quantity: 2
+• Avg Price: ₹2,450.50
+• Current LTP: ₹2,522.00
+• P&L: +₹143.00 ✅
+
+📌 TCS
+• Quantity: 1
+• Avg Price: ₹3,450.00
+• Current LTP: ₹3,578.00
+• P&L: +₹128.00 ✅
+
+📌 INFY
+• Quantity: 5
+• Avg Price: ₹1,820.00
+• Current LTP: ₹1,845.50
+• P&L: +₹127.50 ✅
+
+💰 Total Unrealized P&L: +₹398.50`
+    }
+  ];
+  
+
+  let demoRunning = false;
+
+  function createDemoLine(line) {
+    const lineDiv = document.createElement("div");
+    lineDiv.className = `demo-line ${line.sender}`;
+    
+    const label = document.createElement("div");
+    label.className = "demo-line-label";
+    label.textContent = line.sender === "user" ? "👤 You" : 
+                        line.sender === "system" ? "⚙️ System" : "🤖 Claude AI";
+    
+    const text = document.createElement("div");
+    text.className = "demo-line-text";
+    text.textContent = line.text;
+    
+    lineDiv.appendChild(label);
+    lineDiv.appendChild(text);
+    
+    return lineDiv;
+  }
+
+  async function runDemo() {
+    if(demoRunning) return;
+    demoRunning = true;
+    
+    const container = document.getElementById("demoContent");
+    container.innerHTML = "";
+    
+    for(let line of demoLines) {
+      const lineDiv = createDemoLine(line);
+      container.appendChild(lineDiv);
+      container.scrollTop = container.scrollHeight;
+      
+      // Wait before showing next line
+      await new Promise(resolve => setTimeout(resolve, 1800));
+    }
+    
+    // Wait before looping again
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    demoRunning = false;
+    runDemo(); // Loop infinitely
+  }
+
+  // Start demo when page loads
+  window.addEventListener("load", () => {
+    runDemo();
+  });
+</script>
+<script>
+// "Fake video" frames for install walkthrough
+const installFrames = [
+  {
+    step:0,
+    text:
+`Step 1 – Download files
+
+1. Open the KiteAI project website.
+2. Click:
+   • "Download mcp.json (MCP Config)"
+   • "Windows Installer (.bat)"
+3. Both files appear in your Downloads folder.`
+  },
+  {
+    step:1,
+    text:
+`Step 2 – Open Downloads folder
+
+1. Press Windows + E to open File Explorer.
+2. Navigate to:  Downloads
+3. Confirm you can see:
+   • mcp.json
+   • install_kiteai_mcp.bat`
+  },
+  {
+    step:2,
+    text:
+`Step 3 – Run install_kiteai_mcp.bat
+
+1. Right-click on  install_kiteai_mcp.bat
+2. Choose "Run as administrator" (if required).
+3. A terminal window opens and shows:
+   "Installing KiteAI MCP configuration..."`
+  },
+  {
+    step:3,
+    text:
+`Step 4 – Script installs MCP config
+
+• The script:
+  - Creates Claude MCP config folder (if needed)
+  - Copies mcp.json into the correct directory
+  - Verifies file placement
+
+Terminal output (example):
+
+  [✔] Found mcp.json
+  [✔] Copied to:
+      C:\\Users\\<you>\\AppData\\Roaming\\Claude\\mcp.json
+  [✔] Installation complete.`
+  },
+  {
+    step:4,
+    text:
+`Step 5 – Restart Claude Desktop
+
+1. Close Claude Desktop if it is open.
+2. Open Claude again from the Start menu.
+3. Claude now automatically loads the KiteAI MCP config.
+4. You can type:
+   "Show my current holdings"
+   and Claude will use Zerodha MCP through KiteAI.`
+  }
+];
+
+let installDemoRunning = false;
+
+function runInstallDemo(){
+  const screen = document.getElementById("installDemoScreen");
+  const progress = document.getElementById("installDemoProgress");
+  const steps = document.querySelectorAll(".install-step");
+
+  if(!screen || !progress || steps.length === 0) return;
+  if(installDemoRunning) return;
+  installDemoRunning = true;
+
+  let idx = 0;
+
+  function showFrame(){
+    const frame = installFrames[idx];
+    // highlight step
+    steps.forEach((el,i)=> el.classList.toggle("active", i === frame.step));
+    // update text
+    screen.textContent = frame.text;
+    // update progress
+    const pct = ((idx+1)/installFrames.length)*100;
+    progress.style.width = pct + "%";
+
+    idx++;
+    if(idx < installFrames.length){
+      setTimeout(showFrame, 2600);
+    } else {
+      // loop again after small pause
+      setTimeout(()=>{
+        progress.style.width = "0%";
+        steps.forEach(el=> el.classList.remove("active"));
+        screen.textContent = "";
+        idx = 0;
+        installDemoRunning = false;
+        runInstallDemo();
+      }, 3200);
+    }
+  }
+
+  showFrame();
+}
+
+// start walkthrough when page loaded
+window.addEventListener("load", runInstallDemo);
+</script>
+
+</body>
+</html>>
+
+  <!-- Features -->
+  <section class="section" id="features">
+    <div class="section-title">
+      <h2>Core Capabilities of KiteAI</h2>
+      <p>Designed to behave like a real-world AI trading co-pilot built over Zerodha APIs.</p>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>📈 Live Market Data</h3>
+        <p>Get LTP, quotes, OHLC and depth for NSE instruments using MCP tools like <code>getLTP</code> and <code>getQuotes</code>.</p>
+        <span class="tag-pill">Data Layer</span>
+      </div>
+      <div class="feature-card">
+        <h3>💼 Portfolio Analytics</h3>
+        <p>Analyze holdings, positions and margins from tools like <code>getHoldings</code>, <code>getPositions</code>, <code>getMargins</code>.</p>
+        <span class="tag-pill">User Account</span>
+      </div>
+      <div class="feature-card">
+        <h3>📜 Order & Trade Views</h3>
+        <p>Inspect order history, trades and per-order trade details with <code>getOrders</code>, <code>getTrades</code>, <code>getOrderHistory</code>.</p>
+        <span class="tag-pill">Compliance & Logs</span>
+      </div>
+      <div class="feature-card">
+        <h3>🔍 Instrument Search</h3>
+        <p>Search any tradable symbol using <code>searchInstruments</code> and get instrument metadata for analytics.</p>
+        <span class="tag-pill">Discovery</span>
+      </div>
+      <div class="feature-card">
+        <h3>⏳ Historical Chart Data</h3>
+        <p>Fetch time-series price data using <code>getHistoricalData</code> to support chart analysis and signals.</p>
+        <span class="tag-pill">Time Series</span>
+      </div>
+      <div class="feature-card">
+        <h3>🧠 Natural Language Layer</h3>
+        <p>Claude interprets user intent ("Show my positions") and triggers the correct MCP tool via your code.</p>
+        <span class="tag-pill">AI Layer</span>
+      </div>
+      <div class="feature-card">
+        <h3>🛡 No Credentials Stored</h3>
+        <p>KiteAI never sees your username/password. All auth is handled by Zerodha's system and MCP.</p>
+        <span class="tag-pill">Security</span>
+      </div>
+      <div class="feature-card">
+        <h3>📚 Academic & Extensible</h3>
+        <p>Designed as a final year project, but extensible enough for production systems later.</p>
+        <span class="tag-pill">Scalable Design</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- How To Use -->
+   <section class="section" id="install">
+    <div class="section-title">
+      <h2>Install KiteAI MCP Configuration</h2>
+      <p>These files are required to bridge Claude ↔ Zerodha MCP ↔ Your AI Layer.</p>
+    </div>
+
+    <div>
+      <a href="mcp.json" download class="download-btn">⬇ Download mcp.json (MCP Config)</a>
+      <a href="install_kiteai_mcp.bat" download class="download-btn">🪟 Windows Installer (.bat)</a>
+      <a href="install_kiteai_mcp.sh" download class="download-btn">🐧 macOS / Linux Installer (.sh)</a>
+    </div>
+
+    <p style="margin-top:18px;font-size:12px;color:#9ca3af;">
+      Note: The website cannot directly write files into Claude's folders for security reasons.
+      The user runs these scripts manually to install the MCP configuration.
+    </p>
+    <!-- "Video" style install walkthrough -->
+    <div class="install-video-wrapper">
+      <div class="install-video-frame">
+        <div class="install-video-header">
+          <span class="install-video-title">📺 Installation Walkthrough – Windows (.bat)</span>
+          <span class="install-video-indicator">● Auto Demo</span>
+        </div>
+
+        <div class="install-video-body">
+          <div class="install-video-steps">
+            <div class="install-step" data-step="0">1. Download config & .bat file</div>
+            <div class="install-step" data-step="1">2. Open downloads folder</div>
+            <div class="install-step" data-step="2">3. Run <code>install_kiteai_mcp.bat</code></div>
+            <div class="install-step" data-step="3">4. Script installs MCP config</div>
+            <div class="install-step" data-step="4">5. Restart Claude Desktop</div>
+          </div>
+
+          <div class="install-video-screen" id="installDemoScreen">
+            <!-- Animated "video" text will appear here -->
+          </div>
+        </div>
+
+        <div class="install-video-progress">
+          <div class="install-video-progress-bar" id="installDemoProgress"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Full Tool List -->
+  <section class="section" id="tools">
+    <div class="section-title">
+      <h2>All Zerodha MCP Tools Used by KiteAI</h2>
+      <p>Below is the toolset exposed by the Zerodha MCP server and integrated into KiteAI.</p>
+    </div>
+
+    <div class="tools-grid">
+      <div class="tool-card">
+        <h4>searchInstruments</h4>
+        <div class="tool-tag">Discovery</div>
+        <p>Search stocks, indices, F&O contracts and other tradable instruments.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getHoldings</h4>
+        <div class="tool-tag">Portfolio</div>
+        <p>Fetches all equity holdings with quantities, avg price, and P&L.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getPositions</h4>
+        <div class="tool-tag">Portfolio</div>
+        <p>Returns open positions (day & net) across all segments.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getMargins</h4>
+        <div class="tool-tag">Account</div>
+        <p>Shows available funds, used margins, and overall balance.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getOrders</h4>
+        <div class="tool-tag">Order Book</div>
+        <p>Fetches all orders placed for the day including status and details.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getOrderHistory</h4>
+        <div class="tool-tag">Order Timeline</div>
+        <p>Provides full lifecycle history for a given order.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getOrderTrades</h4>
+        <div class="tool-tag">Trades</div>
+        <p>Lists trades associated with a specific order ID.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getTrades</h4>
+        <div class="tool-tag">Trade Book</div>
+        <p>Returns all trades executed for the account during the day.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getMFHoldings</h4>
+        <div class="tool-tag">Mutual Funds</div>
+        <p>Displays mutual fund holdings, if any, in the user's account.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getQuotes</h4>
+        <div class="tool-tag">Market Data</div>
+        <p>Fetches full quote snapshot for multiple instruments.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getLTP</h4>
+        <div class="tool-tag">Market Data</div>
+        <p>Returns Last Traded Price (LTP) for requested symbols.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getOHLC</h4>
+        <div class="tool-tag">Market Data</div>
+        <p>Provides daily OHLC (Open, High, Low, Close) for instruments.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getHistoricalData</h4>
+        <div class="tool-tag">Time Series</div>
+        <p>Returns historical candles for charting (minute, day, etc.).</p>
+      </div>
+      <div class="tool-card">
+        <h4>getGTTs</h4>
+        <div class="tool-tag">Triggers</div>
+        <p>Lists existing GTT (Good-Till-Triggered) orders.</p>
+      </div>
+      <div class="tool-card">
+        <h4>placeOrder</h4>
+        <div class="tool-tag">Order Placement</div>
+        <p><b>Disabled in academic version.</b> Used only in theory for design.</p>
+      </div>
+      <div class="tool-card">
+        <h4>modifyOrder</h4>
+        <div class="tool-tag">Order Management</div>
+        <p>Modifies an existing order's quantity or price (conceptual only).</p>
+      </div>
+      <div class="tool-card">
+        <h4>cancelOrder</h4>
+        <div class="tool-tag">Order Management</div>
+        <p>Cancels an open order (not executed in academic environment).</p>
+      </div>
+      <div class="tool-card">
+        <h4>placeGTTOrder</h4>
+        <div class="tool-tag">Triggers</div>
+        <p>Creates a GTT order (kept disabled for demo safety).</p>
+      </div>
+      <div class="tool-card">
+        <h4>modifyGTTOrder</h4>
+        <div class="tool-tag">Triggers</div>
+        <p>Modifies an existing GTT order configuration.</p>
+      </div>
+      <div class="tool-card">
+        <h4>deleteGTTOrder</h4>
+        <div class="tool-tag">Triggers</div>
+        <p>Cancels an existing GTT order.</p>
+      </div>
+      <div class="tool-card">
+        <h4>getProfile</h4>
+        <div class="tool-tag">User Profile</div>
+        <p>Fetches user profile details like name and account type.</p>
+      </div>
+      <div class="tool-card">
+        <h4>login</h4>
+        <div class="tool-tag">Authentication</div>
+        <p>Initiates secure login via Zerodha (handled completely by Zerodha).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- System Architecture Summary -->
+  <section class="section" id="architecture">
+    <div class="section-title">
+      <h2>System Architecture Overview</h2>
+      <p>High-level flow of data between the user, Claude, MCP and Zerodha.</p>
+    </div>
+
+    <p style="font-size:13px;max-width:900px;margin:0 auto 14px;text-align:left;">
+      1. User interacts with Claude Desktop using natural language queries.<br/>
+      2. Claude passes the interpreted text to your AI logic layer (implemented via MCP tools and reasoning).<br/>
+      3. The logic layer selects an appropriate MCP tool (for example, <code>getHoldings</code> or <code>getLTP</code>).<br/>
+      4. The Zerodha MCP server translates this tool call into Kite Connect API requests.<br/>
+      5. Zerodha's backend returns live data (orders, holdings, market data).<br/>
+      6. The AI layer structures and explains the response back to the user in simple language.
+    </p>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="section-title">
+      <h2>FAQ & Safety Notes</h2>
+      <p>Answers to common questions that staff or evaluators might ask.</p>
+    </div>
+
+    <ul class="faq-list">
+      <li><b>Does the website install anything automatically?</b><br/>
+        No. Due to browser security, a website cannot write into Claude's folders or open the terminal.
+        The user manually runs the installer script to place <code>mcp.json</code> into the correct directory.
+      </li>
+      <li><b>Does KiteAI store Zerodha credentials?</b><br/>
+        No. Login and authentication are fully handled by Zerodha's official systems. MCP only exposes
+        authorized tools after valid login.
+      </li>
+      <li><b>Is order placement allowed?</b><br/>
+        In this academic version of the project, order placement tools are <b>intentionally disabled</b>.
+        Only read-only tools are demonstrated live (holdings, positions, market data, etc.).</li>
+      <li><b>What is the student's contribution?</b><br/>
+        Designing the AI logic layer, mapping user intents to MCP tools, creating the integration
+        architecture, error handling, documentation, and this presentation website.</li>
+      <li><b>Can this be extended to production?</b><br/>
+        Yes. With appropriate compliance, risk checks, and full use of order tools, KiteAI can evolve
+        into a real trading assistant for advanced users.</li>
+    </ul>
+    <footer>
+  © 2025 KiteAI | Zerodha MCP + Claude Desktop Integration | For Contact Email:ibalaganesh.dev@gmail.com
+</footer>
+  </section
